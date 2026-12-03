@@ -55,7 +55,7 @@ export function listIn(tables: PlaceTables, parentCode?: string | null): Place[]
 
 function foldedSearchText(text: unknown): string {
   if (typeof text !== 'string') throw new MalagasyAddressError('INVALID_TYPE', NOT_TEXT_MESSAGE);
-  if (text.length > MAX_INPUT_LENGTH) {
+  if (Array.from(text).length > MAX_INPUT_LENGTH) {
     throw new MalagasyAddressError('INVALID_FORMAT', TOO_LONG_MESSAGE);
   }
   const folded = foldName(text);
@@ -73,13 +73,42 @@ function searchedLevels(level: PlaceLevel | undefined): readonly PlaceLevel[] {
   return [level];
 }
 
+type FoldedNames = Readonly<Record<PlaceLevel, readonly (readonly [string, string])[]>>;
+
+/** The tables with every name folded once, so each search only compares text. */
+export interface SearchIndex {
+  readonly tables: PlaceTables;
+  readonly foldedNames: FoldedNames;
+}
+
+/**
+ * @internal Folds every name of the tables once, for {@link searchIn}.
+ *
+ * @param tables - The known places.
+ * @returns The tables with their folded names.
+ *
+ * @example
+ * ```ts
+ * createSearchIndex(CORE_TABLES).foldedNames.region[0]; // ['MG11', 'analamanga']
+ * ```
+ */
+export function createSearchIndex(tables: PlaceTables): SearchIndex {
+  const foldedNames = Object.fromEntries(
+    PLACE_LEVELS.map((level) => [
+      level,
+      Object.entries(tables[level]).map(([code, name]) => [code, foldName(name)] as const),
+    ]),
+  ) as FoldedNames;
+  return { tables, foldedNames };
+}
+
 function codesContaining(
-  tables: PlaceTables,
+  index: SearchIndex,
   level: PlaceLevel,
   foldedText: string,
 ): [string, PlaceLevel][] {
-  return Object.entries(tables[level])
-    .filter(([, name]) => foldName(name).includes(foldedText))
+  return index.foldedNames[level]
+    .filter(([, name]) => name.includes(foldedText))
     .map(([code]) => [code, level]);
 }
 
@@ -90,22 +119,22 @@ function byCode(left: readonly [string, PlaceLevel], right: readonly [string, Pl
 /**
  * @internal Searches the places whose name contains a text.
  *
- * @param tables - The known places.
+ * @param index - The known places, with their names folded.
  * @param text - What to look for.
  * @param level - Search only this level, or every level when left out.
  * @returns At most the first 50 matches, in code order.
  */
 export function searchIn(
-  tables: PlaceTables,
+  index: SearchIndex,
   text: unknown,
   level?: PlaceLevel,
 ): PlaceWithParents[] {
   const folded = foldedSearchText(text);
   const found = new Map(
-    searchedLevels(level).flatMap((searched) => codesContaining(tables, searched, folded)),
+    searchedLevels(level).flatMap((searched) => codesContaining(index, searched, folded)),
   );
   return [...found]
     .sort(byCode)
     .slice(0, MAX_SEARCH_RESULTS)
-    .map(([code, foundLevel]) => placeWithParents(tables, code, foundLevel));
+    .map(([code, foundLevel]) => placeWithParents(index.tables, code, foundLevel));
 }

@@ -4,12 +4,8 @@ import {
   findPlace,
   listPlaces,
   safeFindPlace,
-  safeListPlaces,
-  safeSearchPlaces,
   searchPlaces,
   tryFindPlace,
-  tryListPlaces,
-  trySearchPlaces,
   type PlaceLevel,
 } from '../src/index.ts';
 import { MAX_INPUT_LENGTH, MAX_SEARCH_RESULTS } from '../src/generated/divisions.ts';
@@ -149,22 +145,6 @@ describe('searchPlaces', () => {
   });
 });
 
-describe('the safe forms of listing and searching', () => {
-  test('return the value or the error without throwing', () => {
-    expect(safeListPlaces(REGION_CODE).success).toBe(true);
-    expect(safeListPlaces(UNKNOWN_REGION_CODE).success).toBe(false);
-    expect(safeSearchPlaces(COMMUNE_NAME).success).toBe(true);
-    expect(safeSearchPlaces(ONE_LETTER).success).toBe(false);
-  });
-
-  test('the try forms give undefined instead of an error', () => {
-    expect(tryListPlaces(REGION_CODE)).toHaveLength(DISTRICTS_IN_ANALAMANGA);
-    expect(tryListPlaces(UNKNOWN_REGION_CODE)).toBeUndefined();
-    expect(trySearchPlaces(COMMUNE_NAME)?.[0]?.name).toBe(COMMUNE_NAME);
-    expect(trySearchPlaces(ONE_LETTER)).toBeUndefined();
-  });
-});
-
 describe('loadPlaces', () => {
   const FOKONTANY_NAME = 'Ankadinandriana';
   const UNKNOWN_REGION_CODE_FOR_LOAD = 'MG99';
@@ -176,6 +156,7 @@ describe('loadPlaces', () => {
   const SECOND_NAME = 'Fifth';
   const FIRST_NAME = 'First';
   const MADE_UP_COMMUNE = 'MG11102430';
+  const NOT_JSON = '<html>not found</html>';
 
   test('adds the fokontany of the loaded regions to every function', async () => {
     const places = await loadPlaces({ read: fileBlobReader(), regions: [REGION_CODE] });
@@ -248,6 +229,26 @@ describe('loadPlaces', () => {
       String(FAILED_STATUS),
     );
     expect(urls[0]).toBe(`${URL_BASE}fokontany/${REGION_CODE}.json`);
+    vi.unstubAllGlobals();
+  });
+  test.each([
+    ['a file that is not an object', null],
+    ['a commune that is not a list or a map', { [MADE_UP_COMMUNE]: null }],
+    ['a fokontany name that is not text', { [MADE_UP_COMMUNE]: [FIRST_NAME, NOT_TEXT] }],
+  ])('rejects %s with INVALID_FORMAT', async (_description, blob) => {
+    const read = () => Promise.resolve(blob as RegionBlob);
+
+    await expect(loadPlaces({ read, regions: [REGION_CODE] })).rejects.toMatchObject({
+      code: 'INVALID_FORMAT',
+    });
+  });
+
+  test('fetchBlobReader rejects a file that is not JSON with INVALID_FORMAT', async () => {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response(NOT_JSON)));
+
+    await expect(fetchBlobReader(URL_BASE)(`fokontany/${REGION_CODE}.json`)).rejects.toMatchObject({
+      code: 'INVALID_FORMAT',
+    });
     vi.unstubAllGlobals();
   });
 });

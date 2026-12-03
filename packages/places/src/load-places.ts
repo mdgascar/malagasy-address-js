@@ -47,6 +47,7 @@ export interface LoadPlacesOptions {
 }
 
 const FOKONTANY_NUMBER_WIDTH = CODE_LENGTHS.fokontany - CODE_LENGTHS.commune;
+const NOT_A_BLOB_MESSAGE = 'A fokontany file must map commune codes to lists or maps of names.';
 const NOT_A_REGION_MESSAGE = `Expected the code of a region, such as ${CODE_PREFIX}11.`;
 
 function regionCodeOf(input: string): string {
@@ -57,21 +58,40 @@ function regionCodeOf(input: string): string {
   return known.data.code;
 }
 
-function isNumberedNames(value: FokontanyOfCommune): value is readonly string[] {
+function isNumberedNames(value: unknown): value is readonly unknown[] {
   return Array.isArray(value);
 }
 
-function fokontanyEntries(communeCode: string, value: FokontanyOfCommune): [string, string][] {
+function invalidBlob(): MalagasyAddressError {
+  return new MalagasyAddressError('INVALID_FORMAT', NOT_A_BLOB_MESSAGE);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function expectName(name: unknown): string {
+  if (typeof name !== 'string') throw invalidBlob();
+  return name;
+}
+
+function fokontanyEntries(communeCode: string, value: unknown): [string, string][] {
+  if (!isRecord(value)) throw invalidBlob();
   if (isNumberedNames(value)) {
     return value.map((name, index): [string, string] => [
       `${communeCode}${String(index + 1).padStart(FOKONTANY_NUMBER_WIDTH, '0')}`,
-      name,
+      expectName(name),
     ]);
   }
   return Object.entries(value).map(([number, name]): [string, string] => [
     `${communeCode}${number}`,
-    name,
+    expectName(name),
   ]);
+}
+
+function blobEntries(blob: unknown): [string, unknown][] {
+  if (!isRecord(blob)) throw invalidBlob();
+  return Object.entries(blob);
 }
 
 /**
@@ -98,7 +118,7 @@ export async function loadPlaces(options: LoadPlacesOptions): Promise<PlaceBook>
   const blobs = await Promise.all(regions.map((code) => options.read(`fokontany/${code}.json`)));
   const fokontany = Object.fromEntries(
     blobs.flatMap((blob) =>
-      Object.entries(blob).flatMap(([communeCode, value]) => fokontanyEntries(communeCode, value)),
+      blobEntries(blob).flatMap(([communeCode, value]) => fokontanyEntries(communeCode, value)),
     ),
   );
   return createPlaceBook({ ...CORE_TABLES, fokontany });

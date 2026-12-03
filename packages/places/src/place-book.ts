@@ -1,6 +1,6 @@
 import { type SafeParseResult } from './generated/error-codes.ts';
 import { type Place, type PlaceLevel, type PlaceTables, type PlaceWithParents } from './places.ts';
-import { listIn, safeFindIn, searchIn } from './queries.ts';
+import { createSearchIndex, listIn, safeFindIn, searchIn } from './queries.ts';
 
 /**
  * Every region, district, commune and the fokontany that were loaded, with the same functions as
@@ -32,6 +32,7 @@ export interface PlaceBook {
  * @returns The address book.
  */
 export function createPlaceBook(tables: PlaceTables): PlaceBook {
+  const searchIndex = createSearchIndex(tables);
   const safeFindPlace = (input: unknown): SafeParseResult<PlaceWithParents> =>
     safeFindIn(tables, input);
   return {
@@ -46,6 +47,6 @@ export function createPlaceBook(tables: PlaceTables): PlaceBook {
       return result.success ? result.data : undefined;
     },
     listPlaces: (parentCode) => listIn(tables, parentCode),
-    searchPlaces: (text, level) => searchIn(tables, text, level),
+    searchPlaces: (text, level) => searchIn(searchIndex, text, level),
   };
 }

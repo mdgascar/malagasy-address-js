@@ -1,5 +1,5 @@
 import { CORE_TABLES, type PlaceLevel, type PlaceWithParents } from './places.ts';
-import { searchIn } from './queries.ts';
+import { createSearchIndex, searchIn } from './queries.ts';
 
 /**
  * Searches the regions, districts and communes whose name contains a text, ignoring case,
@@ -18,5 +18,5 @@ import { searchIn } from './queries.ts';
  * ```
  */
 export function searchPlaces(text: string, level?: PlaceLevel): PlaceWithParents[] {
-  return searchIn(CORE_TABLES, text, level);
+  return searchIn(createSearchIndex(CORE_TABLES), text, level);
 }

@@ -6,12 +6,6 @@
 export { findPlace, safeFindPlace, tryFindPlace } from './find-place.ts';
 export { listPlaces } from './list-places.ts';
 export { searchPlaces } from './search-places.ts';
-export {
-  safeListPlaces,
-  safeSearchPlaces,
-  tryListPlaces,
-  trySearchPlaces,
-} from './safe-writers.ts';
 export { type PlaceBook } from './place-book.ts';
 export {
   loadPlaces,

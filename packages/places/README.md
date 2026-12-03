@@ -10,7 +10,7 @@ Implements spec 0.1.0.
 npm install @mdgascar/places
 ```
 
-The regions, districts and communes (about 1,800 places, 10 KB gzipped) are part of the package.
+The regions, districts and communes (about 1,800 places, 18 KB gzipped) are part of the package.
 The 17,000 fokontany are raw files, one per region (`data/fokontany/MG11.json`, 3 to 30 KB each),
 that you load when you need them, so an app that needs one region does not carry the other 23.
 
