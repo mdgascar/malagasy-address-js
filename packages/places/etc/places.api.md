@@ -104,9 +104,6 @@ export type RegionBlob = Readonly<Record<string, FokontanyOfCommune>>;
 export function safeFindPlace(input: unknown): SafeParseResult<PlaceWithParents>;
 
 // @public
-export function safeLocatePlace(input: unknown): SafeParseResult<PlaceLocation>;
-
-// @public
 export type SafeParseResult<T> = {
     readonly success: true;
     readonly data: T;

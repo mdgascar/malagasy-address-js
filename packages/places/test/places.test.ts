@@ -8,7 +8,6 @@ import {
   locatePlace,
   nearestPlace,
   safeFindPlace,
-  safeLocatePlace,
   searchPlaces,
   tryFindPlace,
   type SearchOptions,
@@ -391,14 +390,6 @@ describe('points, areas and distances', () => {
 
     expect(Object.keys(location)).toEqual(['latitude', 'longitude', 'areaKm2']);
     expect(location.areaKm2).toBeGreaterThan(0);
-  });
-
-  test('safeLocatePlace reports the reason instead of throwing', () => {
-    expect(safeLocatePlace(REGION_CODE).success).toBe(true);
-    expect(safeLocatePlace(UNKNOWN_REGION_CODE)).toMatchObject({
-      success: false,
-      error: { code: 'UNKNOWN_PLACE' },
-    });
   });
 
   test('locatePlace throws the errors of findPlace', () => {

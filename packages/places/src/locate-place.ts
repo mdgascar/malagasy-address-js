@@ -1,22 +1,5 @@
 import { CORE_GEO, safeLocateIn, type PlaceLocation } from './geo.ts';
-import { type SafeParseResult } from './generated/error-codes.ts';
 import { CORE_TABLES } from './places.ts';
-
-/**
- * Finds where a place is and how big it is, without throwing. Fokontany are found with {@link loadPlaces}.
- *
- * @param input - The code, in any letter case, with or without spaces around it.
- * @returns `{ success: true, data }` with the location, or `{ success: false, error }`.
- *
- * @example
- * ```ts
- * const result = safeLocatePlace('MG99');
- * if (!result.success) result.error.code; // 'UNKNOWN_PLACE'
- * ```
- */
-export function safeLocatePlace(input: unknown): SafeParseResult<PlaceLocation> {
-  return safeLocateIn(CORE_TABLES, CORE_GEO, input);
-}
 
 /**
  * Finds the point and the area of a region, district or commune.
@@ -32,7 +15,7 @@ export function safeLocatePlace(input: unknown): SafeParseResult<PlaceLocation> 
  * ```
  */
 export function locatePlace(input: string): PlaceLocation {
-  const result = safeLocatePlace(input);
+  const result = safeLocateIn(CORE_TABLES, CORE_GEO, input);
   if (!result.success) throw result.error;
   return result.data;
 }

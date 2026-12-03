@@ -6,7 +6,7 @@
 export { findPlace, safeFindPlace, tryFindPlace } from './find-place.ts';
 export { distanceBetween } from './distance-between.ts';
 export { formatPlace } from './format-place.ts';
-export { locatePlace, safeLocatePlace } from './locate-place.ts';
+export { locatePlace } from './locate-place.ts';
 export { nearestPlace } from './nearest-place.ts';
 export { type PlaceLocation } from './geo.ts';
 export { listPlaces } from './list-places.ts';
