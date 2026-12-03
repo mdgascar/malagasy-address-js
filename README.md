@@ -18,11 +18,13 @@ npm install @mdgascar/places
 ```
 
 ```ts
-import { findPlace, listPlaces, searchPlaces } from '@mdgascar/places';
+import { findPlace, formatPlace, listPlaces, searchPlaces } from '@mdgascar/places';
 
 findPlace('MG11102430').name; // 'Ankadinandriana' (a commune)
 listPlaces('MG11'); // the districts of Analamanga
-searchPlaces('avaradrano', 'district')[0]?.code; // 'MG11102'
+searchPlaces('avaradrano', { level: 'district' })[0]?.code; // 'MG11102'
+searchPlaces('ambohi', { within: 'MG11102' })[0]?.name; // a place below that district
+formatPlace('MG11102'); // 'Antananarivo Avaradrano, Analamanga'
 ```
 
 ## How it works

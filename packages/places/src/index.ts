@@ -4,9 +4,11 @@
  * @packageDocumentation
  */
 export { findPlace, safeFindPlace, tryFindPlace } from './find-place.ts';
+export { formatPlace } from './format-place.ts';
 export { listPlaces } from './list-places.ts';
 export { searchPlaces } from './search-places.ts';
 export { type PlaceBook } from './place-book.ts';
+export { type SearchOptions } from './search-options.ts';
 export {
   loadPlaces,
   type BlobReader,

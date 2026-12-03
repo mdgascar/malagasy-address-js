@@ -1,6 +1,7 @@
 import { type SafeParseResult } from './generated/error-codes.ts';
-import { type Place, type PlaceLevel, type PlaceTables, type PlaceWithParents } from './places.ts';
-import { createSearchIndex, listIn, safeFindIn, searchIn } from './queries.ts';
+import { type Place, type PlaceTables, type PlaceWithParents } from './places.ts';
+import { createSearchIndex, formatIn, listIn, safeFindIn, searchIn } from './queries.ts';
+import { type SearchOptions } from './search-options.ts';
 
 /**
  * Every region, district, commune and the fokontany that were loaded, with the same functions as
@@ -22,7 +23,9 @@ export interface PlaceBook {
   /** Like {@link listPlaces}, with the loaded fokontany. */
   readonly listPlaces: (parentCode?: string | null) => Place[];
   /** Like {@link searchPlaces}, with the loaded fokontany. */
-  readonly searchPlaces: (text: string, level?: PlaceLevel) => PlaceWithParents[];
+  readonly searchPlaces: (text: string, options?: SearchOptions) => PlaceWithParents[];
+  /** Like {@link formatPlace}, with the loaded fokontany. */
+  readonly formatPlace: (input: string) => string;
 }
 
 /**
@@ -47,6 +50,7 @@ export function createPlaceBook(tables: PlaceTables): PlaceBook {
       return result.success ? result.data : undefined;
     },
     listPlaces: (parentCode) => listIn(tables, parentCode),
-    searchPlaces: (text, level) => searchIn(searchIndex, text, level),
+    searchPlaces: (text, options) => searchIn(searchIndex, text, options),
+    formatPlace: (input) => formatIn(tables, input),
   };
 }

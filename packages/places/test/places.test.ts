@@ -2,11 +2,12 @@ import { describe, expect, test, vi } from 'vitest';
 import {
   MalagasyAddressError,
   findPlace,
+  formatPlace,
   listPlaces,
   safeFindPlace,
   searchPlaces,
   tryFindPlace,
-  type PlaceLevel,
+  type SearchOptions,
 } from '../src/index.ts';
 import { MAX_INPUT_LENGTH, MAX_SEARCH_RESULTS } from '../src/generated/divisions.ts';
 import { fetchBlobReader, loadPlaces, type BlobReader, type RegionBlob } from '../src/index.ts';
@@ -30,6 +31,12 @@ const NOT_A_LEVEL = 'town';
 const REGION_COUNT = 24;
 const DISTRICTS_IN_ANALAMANGA = 13;
 const NOT_TEXT = 11102;
+const DISTRICT_NAME = 'Antananarivo Avaradrano';
+const RANKED_TEXT = 'avaradrano';
+const EXACT_TEXT = 'tsiroanomandidy';
+const EXACT_NAME = 'Tsiroanomandidy';
+const RANKED_WORD_START_NAME = 'Antananarivo Avaradrano';
+const RANKED_INSIDE_NAME = 'Manjakavaradrano';
 
 function codeOf(error: unknown): unknown {
   return error instanceof MalagasyAddressError ? error.code : error;
@@ -115,33 +122,112 @@ describe('searchPlaces', () => {
   });
 
   test('can be limited to one level', () => {
-    expect(searchPlaces(COMMUNE_NAME, 'commune').every((place) => place.level === 'commune')).toBe(
-      true,
-    );
-    expect(searchPlaces(FIRST_ARRONDISSEMENT, 'district')[0]?.level).toBe('district');
+    const communes = searchPlaces(COMMUNE_NAME, { level: 'commune' });
+
+    expect(communes.every((place) => place.level === 'commune')).toBe(true);
+    expect(searchPlaces(FIRST_ARRONDISSEMENT, { level: 'district' })[0]?.level).toBe('district');
   });
 
-  test('caps the results and keeps code order', async () => {
-    const places = await loadPlaces({ read: fileBlobReader() });
-    const codes = places.searchPlaces(COMMON_FOKONTANY_NAME).map((place) => place.code);
+  test('ranks the exact name before the names that start with it', () => {
+    const names = searchPlaces(EXACT_TEXT).map((place) => place.name);
 
-    expect(codes).toHaveLength(MAX_SEARCH_RESULTS);
+    expect(names[0]).toBe(EXACT_NAME);
+    expect(names.slice(1).every((name) => name.startsWith(EXACT_NAME))).toBe(true);
+  });
+
+  test('ranks the start of a word before a match in the middle', () => {
+    const names = searchPlaces(RANKED_TEXT).map((place) => place.name);
+
+    expect(names.indexOf(RANKED_WORD_START_NAME)).toBeLessThan(names.indexOf(RANKED_INSIDE_NAME));
+  });
+
+  test('puts the shorter name first inside a rank', () => {
+    const starting = searchPlaces(EXACT_TEXT)
+      .map((place) => place.name)
+      .filter((name) => name.toLowerCase().startsWith(EXACT_TEXT));
+    const lengths = starting.map((name) => name.length);
+
+    expect(lengths).toEqual([...lengths].sort((left, right) => left - right));
+  });
+
+  test('puts the lower code first when names are equally good', () => {
+    const codes = searchPlaces(COMMUNE_NAME)
+      .filter((place) => place.name === COMMUNE_NAME)
+      .map((place) => place.code);
+
     expect(codes).toEqual([...codes].sort());
+  });
+
+  test('keeps the best matches when it caps the results', async () => {
+    const places = await loadPlaces({ read: fileBlobReader() });
+    const names = places.searchPlaces(COMMON_FOKONTANY_NAME).map((place) => place.name);
+
+    expect(names).toHaveLength(MAX_SEARCH_RESULTS);
+    expect(names.every((name) => name === COMMON_FOKONTANY_NAME)).toBe(true);
+  });
+
+  test('keeps only the places below a code', () => {
+    const found = searchPlaces(COMMUNE_NAME, { within: DISTRICT_CODE });
+
+    expect(found.map((place) => place.code)).toEqual([COMMUNE_CODE]);
+    expect(searchPlaces(COMMUNE_NAME, { within: ` ${DISTRICT_CODE.toLowerCase()} ` })).toEqual(
+      found,
+    );
+  });
+
+  test('finds nothing when a place is not below the code', () => {
+    expect(searchPlaces(REGION_NAME, { within: REGION_CODE })).toEqual([]);
+    expect(searchPlaces(REGION_NAME, { within: DISTRICT_CODE })).toEqual([]);
+    expect(searchPlaces(REGION_NAME, { level: 'region', within: DISTRICT_CODE })).toEqual([]);
   });
 
   test('finds nothing without an error', () => {
     expect(searchPlaces(NO_MATCH)).toEqual([]);
   });
 
-  test('throws for a text that is too short, too long, not text, or an unknown level', () => {
+  test('throws for a text that is too short, too long or not text', () => {
     expect(thrownCode(() => searchPlaces(ONE_LETTER))).toBe('INVALID_FORMAT');
     expect(thrownCode(() => searchPlaces(ONE_LETTER.repeat(MAX_INPUT_LENGTH + 1)))).toBe(
       'INVALID_FORMAT',
     );
     expect(thrownCode(() => searchPlaces(NOT_TEXT as unknown as string))).toBe('INVALID_TYPE');
-    expect(thrownCode(() => searchPlaces(COMMUNE_NAME, NOT_A_LEVEL as unknown as PlaceLevel))).toBe(
-      'INVALID_FORMAT',
-    );
+  });
+
+  test('throws for an unknown level, an unknown option or a bad within code', () => {
+    const search = (options: unknown): unknown =>
+      thrownCode(() => searchPlaces(COMMUNE_NAME, options as SearchOptions));
+
+    expect(search({ level: NOT_A_LEVEL })).toBe('INVALID_FORMAT');
+    expect(search({ zone: REGION_CODE })).toBe('INVALID_FORMAT');
+    expect(search({ within: NOT_A_CODE })).toBe('INVALID_FORMAT');
+    expect(search({ within: UNKNOWN_REGION_CODE })).toBe('UNKNOWN_PLACE');
+    expect(search({ within: NOT_TEXT })).toBe('INVALID_TYPE');
+  });
+
+  test('throws INVALID_TYPE when the options are not an object', () => {
+    const search = (options: unknown): unknown =>
+      thrownCode(() => searchPlaces(COMMUNE_NAME, options as SearchOptions));
+
+    expect(search('commune')).toBe('INVALID_TYPE');
+    expect(search(null)).toBe('INVALID_TYPE');
+    expect(search([])).toBe('INVALID_TYPE');
+  });
+});
+
+describe('formatPlace', () => {
+  test('writes the name, then each parent up to the region', () => {
+    expect(formatPlace(REGION_CODE)).toBe(REGION_NAME);
+    expect(formatPlace(COMMUNE_CODE)).toBe(`${COMMUNE_NAME}, ${DISTRICT_NAME}, ${REGION_NAME}`);
+  });
+
+  test('reads the code in any letter case', () => {
+    expect(formatPlace(DISTRICT_CODE.toLowerCase())).toBe(`${DISTRICT_NAME}, ${REGION_NAME}`);
+  });
+
+  test('throws UNKNOWN_PLACE, INVALID_FORMAT and INVALID_TYPE', () => {
+    expect(thrownCode(() => formatPlace(UNKNOWN_REGION_CODE))).toBe('UNKNOWN_PLACE');
+    expect(thrownCode(() => formatPlace(NOT_A_CODE))).toBe('INVALID_FORMAT');
+    expect(thrownCode(() => formatPlace(NOT_TEXT as unknown as string))).toBe('INVALID_TYPE');
   });
 });
 
@@ -170,7 +256,7 @@ describe('loadPlaces', () => {
     expect(places.tryFindPlace(FOKONTANY_CODE)?.level).toBe('fokontany');
     expect(places.safeFindPlace(FOKONTANY_CODE).success).toBe(true);
     expect(places.listPlaces(COMMUNE_CODE)[0]?.code).toBe(FOKONTANY_CODE);
-    expect(places.searchPlaces(FOKONTANY_NAME, 'fokontany')[0]?.level).toBe('fokontany');
+    expect(places.searchPlaces(FOKONTANY_NAME, { level: 'fokontany' })[0]?.level).toBe('fokontany');
     expect(places.listPlaces(FOKONTANY_CODE)).toEqual([]);
   });
 

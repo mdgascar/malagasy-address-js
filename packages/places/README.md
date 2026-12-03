@@ -15,13 +15,15 @@ The 17,000 fokontany are raw files, one per region (`data/fokontany/MG11.json`, 
 that you load when you need them, so an app that needs one region does not carry the other 23.
 
 ```ts
-import { findPlace, listPlaces, loadPlaces, searchPlaces } from '@mdgascar/places';
+import { findPlace, formatPlace, listPlaces, loadPlaces, searchPlaces } from '@mdgascar/places';
 import { readFile } from 'node:fs/promises';
 
 findPlace('MG11102430').name; // 'Ankadinandriana' (a commune)
 findPlace('MG11102430').parents[0]?.name; // 'Analamanga' (its region)
 listPlaces('MG11'); // the districts of Analamanga
-searchPlaces('avaradrano', 'district')[0]?.code; // 'MG11102'
+searchPlaces('avaradrano', { level: 'district' })[0]?.code; // 'MG11102'
+searchPlaces('ambohi', { within: 'MG11102' })[0]?.name; // a place below that district
+formatPlace('MG11102'); // 'Antananarivo Avaradrano, Analamanga'
 
 const read = async (path: string) =>
   JSON.parse(await readFile(`node_modules/@mdgascar/places/data/${path}`, 'utf8'));
@@ -29,6 +31,9 @@ const places = await loadPlaces({ read, regions: ['MG11'] });
 places.findPlace('MG11102430001').name; // 'Ankadinandriana' (a fokontany)
 places.listPlaces('MG11102430'); // the fokontany of the commune
 ```
+
+`searchPlaces` puts the best match first: the exact name, then names that start with the text, then
+the rest. `within` keeps the places below a code and `level` keeps one level; they combine.
 
 `loadPlaces` returns the same functions with the loaded fokontany added. The reader is yours: read
 the file from the disk as above, or host the `data/` folder and use

@@ -25,6 +25,9 @@ export function findPlace(input: string): PlaceWithParents;
 export type FokontanyOfCommune = readonly string[] | Readonly<Record<string, string>>;
 
 // @public
+export function formatPlace(input: string): string;
+
+// @public
 export function listPlaces(parentCode?: string | null): Place[];
 
 // @public
@@ -57,9 +60,10 @@ export interface Place {
 // @public
 export interface PlaceBook {
     readonly findPlace: (input: string) => PlaceWithParents;
+    readonly formatPlace: (input: string) => string;
     readonly listPlaces: (parentCode?: string | null) => Place[];
     readonly safeFindPlace: (input: unknown) => SafeParseResult<PlaceWithParents>;
-    readonly searchPlaces: (text: string, level?: PlaceLevel) => PlaceWithParents[];
+    readonly searchPlaces: (text: string, options?: SearchOptions) => PlaceWithParents[];
     readonly tryFindPlace: (input: unknown) => PlaceWithParents | undefined;
 }
 
@@ -87,7 +91,13 @@ export type SafeParseResult<T> = {
 };
 
 // @public
-export function searchPlaces(text: string, level?: PlaceLevel): PlaceWithParents[];
+export interface SearchOptions {
+    readonly level?: PlaceLevel;
+    readonly within?: string;
+}
+
+// @public
+export function searchPlaces(text: string, options?: SearchOptions): PlaceWithParents[];
 
 // @public
 export const SPEC_VERSION = "0.1.0";

@@ -6,6 +6,9 @@
 export const CODE_PREFIX = 'MG' as const;
 
 /** @internal */
+export const PATH_SEPARATOR = ', ' as const;
+
+/** @internal */
 export const MAX_INPUT_LENGTH = 100 as const;
 
 /** @internal */

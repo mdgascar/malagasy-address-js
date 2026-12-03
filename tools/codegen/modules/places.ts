@@ -5,6 +5,7 @@ type PlaceEntry = readonly [string, string];
 
 interface PlacesData {
   readonly codePrefix: string;
+  readonly pathSeparator: string;
   readonly limits: {
     readonly maxInputLength: number;
     readonly minSearchLength: number;
@@ -30,6 +31,7 @@ function namesByCode(name: string, entries: readonly PlaceEntry[]): string {
 export function emit(data: PlacesData): string[] {
   return [
     constant('CODE_PREFIX', data.codePrefix),
+    constant('PATH_SEPARATOR', data.pathSeparator),
     constant('MAX_INPUT_LENGTH', data.limits.maxInputLength),
     constant('MIN_SEARCH_LENGTH', data.limits.minSearchLength),
     constant('MAX_SEARCH_RESULTS', data.limits.maxSearchResults),
