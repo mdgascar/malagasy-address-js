@@ -1,0 +1,46 @@
+# @mdgascar/places
+
+Find, list and search the regions, districts, communes and fokontany of Madagascar, from the
+OCHA COD-AB list (CC BY-IGO, see the NOTICE of the repository). Zero dependencies, ESM + CommonJS +
+types.
+
+Implements spec 0.1.0.
+
+```sh
+npm install @mdgascar/places
+```
+
+The regions, districts and communes (about 1,800 places, 10 KB gzipped) are part of the package.
+The 17,000 fokontany are raw files, one per region (`data/fokontany/MG11.json`, 3 to 30 KB each),
+that you load when you need them, so an app that needs one region does not carry the other 23.
+
+```ts
+import { findPlace, listPlaces, loadPlaces, searchPlaces } from '@mdgascar/places';
+import { readFile } from 'node:fs/promises';
+
+findPlace('MG11102430').name; // 'Ankadinandriana' (a commune)
+findPlace('MG11102430').parents[0]?.name; // 'Analamanga' (its region)
+listPlaces('MG11'); // the districts of Analamanga
+searchPlaces('avaradrano', 'district')[0]?.code; // 'MG11102'
+
+const read = async (path: string) =>
+  JSON.parse(await readFile(`node_modules/@mdgascar/places/data/${path}`, 'utf8'));
+const places = await loadPlaces({ read, regions: ['MG11'] });
+places.findPlace('MG11102430001').name; // 'Ankadinandriana' (a fokontany)
+places.listPlaces('MG11102430'); // the fokontany of the commune
+```
+
+`loadPlaces` returns the same functions with the loaded fokontany added. The reader is yours: read
+the file from the disk as above, or host the `data/` folder and use
+`fetchBlobReader('https://example.com/malagasy-data/')` in a browser or on a server. Without
+`regions`, all 24 regions load.
+
+Errors are `MalagasyIntlError` with a shared code: `INVALID_TYPE`, `INVALID_FORMAT`,
+`UNKNOWN_PLACE`. `safeFindPlace` returns `{ success, data | error }` instead of throwing.
+
+## Requirements
+
+Node.js 22.18 or later (tested on 22, 24 and 26), Bun, Deno, or a browser with ES2022 (Chrome
+and Edge 94+, Firefox 93+, Safari 16.4+). ESM and CommonJS.
+
+Rules, sources and recorded disagreements: [spec/places](https://github.com/mdgascar/malagasy-address-spec/blob/dev/modules/places/README.md).

@@ -1,0 +1,105 @@
+import { createPlaceBook, type PlaceBook } from './place-book.ts';
+import { CODE_LENGTHS } from './generated/divisions.ts';
+import { MalagasyIntlError } from './generated/error-codes.ts';
+import { readPlaceCode } from './place-code.ts';
+import { CORE_TABLES } from './places.ts';
+
+/**
+ * The fokontany of one commune: names numbered `001`, `002`, ... or, when the numbers are not
+ * consecutive, the name of each number.
+ */
+export type FokontanyOfCommune = readonly string[] | Readonly<Record<string, string>>;
+
+/**
+ * The raw file of one region, `fokontany/MG11.json`: the fokontany of each commune, by commune code.
+ *
+ * @example
+ * ```ts
+ * const blob: RegionBlob = { MG11102430: ['Ankadinandriana', 'Ambohitrandriana'] };
+ * ```
+ */
+export type RegionBlob = Readonly<Record<string, FokontanyOfCommune>>;
+
+/**
+ * Gets a raw file of the package by its path: `fetchBlobReader` in a browser or on a server, or
+ * your own function that reads the file from the disk.
+ *
+ * @example
+ * ```ts
+ * const read: BlobReader = async (path) => (await fetch(`/data/${path}`)).json();
+ * ```
+ */
+export type BlobReader = (path: string) => Promise<RegionBlob>;
+
+/**
+ * What to load.
+ *
+ * @example
+ * ```ts
+ * const options: LoadPlacesOptions = { read, regions: ['MG11'] };
+ * ```
+ */
+export interface LoadPlacesOptions {
+  /** Where the raw files come from. */
+  readonly read: BlobReader;
+  /** The codes of the regions whose fokontany to load; every region when left out. */
+  readonly regions?: readonly string[];
+}
+
+const FOKONTANY_NUMBER_WIDTH = CODE_LENGTHS.fokontany - CODE_LENGTHS.commune;
+const NOT_A_REGION_MESSAGE = 'Expected the code of a region, such as MG11.';
+
+function regionCodeOf(input: string): string {
+  const known = readPlaceCode(CORE_TABLES, input);
+  if (!known.success) throw known.error;
+  if (known.data.level !== 'region')
+    throw new MalagasyIntlError('INVALID_FORMAT', NOT_A_REGION_MESSAGE);
+  return known.data.code;
+}
+
+function isNumberedNames(value: FokontanyOfCommune): value is readonly string[] {
+  return Array.isArray(value);
+}
+
+function fokontanyEntries(communeCode: string, value: FokontanyOfCommune): [string, string][] {
+  if (isNumberedNames(value)) {
+    return value.map((name, index): [string, string] => [
+      `${communeCode}${String(index + 1).padStart(FOKONTANY_NUMBER_WIDTH, '0')}`,
+      name,
+    ]);
+  }
+  return Object.entries(value).map(([number, name]): [string, string] => [
+    `${communeCode}${number}`,
+    name,
+  ]);
+}
+
+/**
+ * Loads the fokontany of some regions and returns every place, fokontany included.
+ *
+ * The region, district and commune data is part of the package; the fokontany are raw files
+ * read when you ask, so an app that needs one region does not carry the other 23.
+ *
+ * @param options - The reader and, optionally, the regions to load.
+ * @returns An {@link PlaceBook} with the same functions as the package.
+ * @throws {@link MalagasyIntlError} `INVALID_FORMAT` or `UNKNOWN_PLACE` for a region code that is not one.
+ *
+ * @example
+ * ```ts
+ * const read: BlobReader = async (path) => JSON.parse(await readFile(`./data/${path}`, 'utf8'));
+ * const places = await loadPlaces({ read, regions: ['MG11'] });
+ * places.searchPlaces('ankadinandriana', 'fokontany')[0]?.code; // 'MG11102430001'
+ * ```
+ */
+export async function loadPlaces(options: LoadPlacesOptions): Promise<PlaceBook> {
+  const regions = [
+    ...new Set((options.regions ?? Object.keys(CORE_TABLES.region)).map(regionCodeOf)),
+  ];
+  const blobs = await Promise.all(regions.map((code) => options.read(`fokontany/${code}.json`)));
+  const fokontany = Object.fromEntries(
+    blobs.flatMap((blob) =>
+      Object.entries(blob).flatMap(([communeCode, value]) => fokontanyEntries(communeCode, value)),
+    ),
+  );
+  return createPlaceBook({ ...CORE_TABLES, fokontany });
+}

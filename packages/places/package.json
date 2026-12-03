@@ -1,0 +1,57 @@
+{
+  "name": "@mdgascar/places",
+  "version": "0.0.0",
+  "description": "The regions, districts, communes and fokontany of Madagascar: find, list and search by code or name.",
+  "license": "MIT",
+  "author": "Mdgascar contributors",
+  "homepage": "https://github.com/mdgascar/malagasy-address-js/tree/main/packages/places#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mdgascar/malagasy-address-js.git",
+    "directory": "packages/places"
+  },
+  "bugs": "https://github.com/mdgascar/malagasy-address-js/issues",
+  "keywords": [
+    "madagascar",
+    "malagasy",
+    "places",
+    "regions",
+    "districts",
+    "communes",
+    "fokontany"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json",
+    "./data/*": "./data/*"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "data"
+  ],
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsup",
+    "api": "api-extractor run --local"
+  }
+}
