@@ -93,12 +93,14 @@ export interface SearchIndex {
  * ```
  */
 export function createSearchIndex(tables: PlaceTables): SearchIndex {
-  const foldedNames = Object.fromEntries(
-    PLACE_LEVELS.map((level) => [
-      level,
-      Object.entries(tables[level]).map(([code, name]) => [code, foldName(name)] as const),
-    ]),
-  ) as FoldedNames;
+  const fold = (level: PlaceLevel): FoldedNames[PlaceLevel] =>
+    Object.entries(tables[level]).map(([code, name]) => [code, foldName(name)] as const);
+  const foldedNames: FoldedNames = {
+    region: fold('region'),
+    district: fold('district'),
+    commune: fold('commune'),
+    fokontany: fold('fokontany'),
+  };
   return { tables, foldedNames };
 }
 
