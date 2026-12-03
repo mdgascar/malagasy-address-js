@@ -3,7 +3,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 
-type MalagasyIntlErrorClass = new (code: string, message: string) => Error & { code: string };
+type MalagasyAddressErrorClass = new (code: string, message: string) => Error & { code: string };
 
 const packagesDir = fileURLToPath(new URL('../packages/', import.meta.url));
 const packageNames = readdirSync(packagesDir);
@@ -11,7 +11,7 @@ const GENERATED_ERRORS = 'src/generated/error-codes.ts';
 const modulePackageNames = packageNames.filter((name) =>
   existsSync(`${packagesDir}${name}/${GENERATED_ERRORS}`),
 );
-const ERROR_NAME = 'MalagasyIntlError';
+const ERROR_NAME = 'MalagasyAddressError';
 const CODE = 'INVALID_FORMAT';
 const OTHER_CODE = 'INVALID_TYPE';
 const MESSAGE = 'too big';
@@ -21,26 +21,28 @@ const FRENCH = 'fr';
 const BUG_MESSAGE = 'bug';
 const SUCCESS_VALUE = 'value';
 
-describe.each(packageNames)('@mdgascar/%s MalagasyIntlError', async (name) => {
-  const { MalagasyIntlError } = (await import(`@mdgascar/${name}`)) as {
-    MalagasyIntlError: MalagasyIntlErrorClass;
+describe.each(packageNames)('@mdgascar/%s MalagasyAddressError', async (name) => {
+  const { MalagasyAddressError } = (await import(`@mdgascar/${name}`)) as {
+    MalagasyAddressError: MalagasyAddressErrorClass;
   };
 
   test('keeps the shared code and name', () => {
-    const error = new MalagasyIntlError(CODE, MESSAGE);
+    const error = new MalagasyAddressError(CODE, MESSAGE);
     expect(error).toMatchObject({ name: ERROR_NAME, code: CODE, message: MESSAGE });
   });
 
-  test('matches an MalagasyIntlError with instanceof', () => {
-    expect(new MalagasyIntlError(OTHER_CODE, MESSAGE) instanceof MalagasyIntlError).toBe(true);
+  test('matches a MalagasyAddressError with instanceof', () => {
+    expect(new MalagasyAddressError(OTHER_CODE, MESSAGE) instanceof MalagasyAddressError).toBe(
+      true,
+    );
   });
 
   test('does not match a plain Error', () => {
-    expect(new Error(MESSAGE) instanceof MalagasyIntlError).toBe(false);
+    expect(new Error(MESSAGE) instanceof MalagasyAddressError).toBe(false);
   });
 
-  test('does not match an object that only looks like an MalagasyIntlError', () => {
-    expect({ name: ERROR_NAME, code: OTHER_CODE } instanceof MalagasyIntlError).toBe(false);
+  test('does not match an object that only looks like a MalagasyAddressError', () => {
+    expect({ name: ERROR_NAME, code: OTHER_CODE } instanceof MalagasyAddressError).toBe(false);
   });
 });
 
@@ -63,10 +65,10 @@ describe.each(packageNames)('@mdgascar/%s describeError', async (name) => {
 });
 
 describe.each(modulePackageNames)('@mdgascar/%s safeCall, tryCall and failWith', async (name) => {
-  const { MalagasyIntlError, failWith, safeCall, tryCall } = (await import(
+  const { MalagasyAddressError, failWith, safeCall, tryCall } = (await import(
     `../packages/${name}/src/generated/error-codes.ts`
   )) as {
-    MalagasyIntlError: MalagasyIntlErrorClass;
+    MalagasyAddressError: MalagasyAddressErrorClass;
     failWith: (code: string, message: string) => { success: false; error: Error };
     safeCall: (run: () => unknown) => unknown;
     tryCall: (run: () => unknown) => unknown;
@@ -83,8 +85,8 @@ describe.each(modulePackageNames)('@mdgascar/%s safeCall, tryCall and failWith',
     expect(safeCall(() => SUCCESS_VALUE)).toEqual({ success: true, data: SUCCESS_VALUE });
   });
 
-  test('safeCall returns the error of a call that threw a malagasy-intl error', () => {
-    const error = new MalagasyIntlError(CODE, MESSAGE);
+  test('safeCall returns the error of a call that threw a malagasy-address error', () => {
+    const error = new MalagasyAddressError(CODE, MESSAGE);
     expect(
       safeCall(() => {
         throw error;
@@ -96,15 +98,15 @@ describe.each(modulePackageNames)('@mdgascar/%s safeCall, tryCall and failWith',
     expect(tryCall(() => SUCCESS_VALUE)).toBe(SUCCESS_VALUE);
   });
 
-  test('tryCall gives undefined for a call that threw a malagasy-intl error', () => {
+  test('tryCall gives undefined for a call that threw a malagasy-address error', () => {
     expect(
       tryCall(() => {
-        throw new MalagasyIntlError(CODE, MESSAGE);
+        throw new MalagasyAddressError(CODE, MESSAGE);
       }),
     ).toBeUndefined();
   });
 
-  test('an error that is not a malagasy-intl error is thrown again', () => {
+  test('an error that is not a malagasy-address error is thrown again', () => {
     expect(() =>
       safeCall(() => {
         throw new TypeError(BUG_MESSAGE);

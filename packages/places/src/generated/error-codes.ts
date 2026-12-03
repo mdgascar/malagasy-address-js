@@ -4,7 +4,7 @@
 export const SPEC_VERSION = '0.1.0';
 
 /**
- * Error code shared by every malagasy-intl language port.
+ * Error code shared by every malagasy-address language port.
  *
  * - `INVALID_TYPE`: The input is not of the accepted type (for example a string or a non-integer where an integer is expected).
  * - `INVALID_FORMAT`: The input text cannot be read as a value of this module (wrong characters or wrong length).
@@ -33,7 +33,7 @@ const USER_MESSAGES: Readonly<Record<ErrorCode, Readonly<Record<MessageLocale, s
 /**
  * A message for the end user of a form, in their language, for an error code or an error.
  *
- * @param error - A {@link MalagasyIntlError} or its {@link ErrorCode}.
+ * @param error - A {@link MalagasyAddressError} or its {@link ErrorCode}.
  * @param locale - `en` (default) or `fr`.
  * @returns A short sentence that fits next to a field.
  *
@@ -62,25 +62,25 @@ export function describeError(
  */
 export type SafeParseResult<T> =
   | { readonly success: true; readonly data: T }
-  | { readonly success: false; readonly error: MalagasyIntlError };
+  | { readonly success: false; readonly error: MalagasyAddressError };
 
 /**
- * Error thrown by malagasy-intl functions. Check `code`, which is the same in every language.
+ * Error thrown by malagasy-address functions. Check `code`, which is the same in every language.
  *
  * @example
  * ```ts
  * try {
  *   spell(-1);
  * } catch (error) {
- *   if (error instanceof MalagasyIntlError && error.code === 'OUT_OF_RANGE') {
+ *   if (error instanceof MalagasyAddressError && error.code === 'OUT_OF_RANGE') {
  *     // handle it
  *   }
  * }
  * ```
  */
-export class MalagasyIntlError extends Error {
-  /** Always `'MalagasyIntlError'`. */
-  override readonly name = 'MalagasyIntlError';
+export class MalagasyAddressError extends Error {
+  /** Always `'MalagasyAddressError'`. */
+  override readonly name = 'MalagasyAddressError';
   /** Why the call failed; the same code in every language. */
   readonly code: ErrorCode;
 
@@ -96,16 +96,16 @@ export class MalagasyIntlError extends Error {
   }
 
   /**
-   * Makes `instanceof MalagasyIntlError` true for errors from any malagasy-intl package or build.
+   * Makes `instanceof MalagasyAddressError` true for errors from any malagasy-address package or build.
    *
    * @remarks Each package, and its ESM and CommonJS builds, has its own copy of this class,
    * so the check looks at the error's shape instead of its prototype chain.
    *
    * @param value - Any value, usually a caught error.
-   * @returns `true` when `value` is an malagasy-intl error.
+   * @returns `true` when `value` is an malagasy-address error.
    */
   static override [Symbol.hasInstance](value: unknown): boolean {
-    return value instanceof Error && value.name === 'MalagasyIntlError' && 'code' in value;
+    return value instanceof Error && value.name === 'MalagasyAddressError' && 'code' in value;
   }
 }
 
@@ -117,11 +117,11 @@ export class MalagasyIntlError extends Error {
  * @returns `{ success: false, error }`.
  */
 export function failWith(code: ErrorCode, message: string): SafeParseResult<never> {
-  return { success: false, error: new MalagasyIntlError(code, message) };
+  return { success: false, error: new MalagasyAddressError(code, message) };
 }
 
 /**
- * @internal Runs a writing function and returns its value, or the malagasy-intl error it threw.
+ * @internal Runs a writing function and returns its value, or the malagasy-address error it threw.
  * Other errors are bugs and are thrown again.
  *
  * @param run - The call to make.
@@ -131,7 +131,7 @@ export function safeCall<T>(run: () => T): SafeParseResult<T> {
   try {
     return { success: true, data: run() };
   } catch (error) {
-    if (error instanceof MalagasyIntlError) return { success: false, error };
+    if (error instanceof MalagasyAddressError) return { success: false, error };
     throw error;
   }
 }

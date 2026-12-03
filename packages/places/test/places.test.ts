@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import {
-  MalagasyIntlError,
+  MalagasyAddressError,
   findPlace,
   listPlaces,
   safeFindPlace,
@@ -36,7 +36,7 @@ const DISTRICTS_IN_ANALAMANGA = 13;
 const NOT_TEXT = 11102;
 
 function codeOf(error: unknown): unknown {
-  return error instanceof MalagasyIntlError ? error.code : error;
+  return error instanceof MalagasyAddressError ? error.code : error;
 }
 
 function thrownCode(call: () => unknown): unknown {

@@ -1,5 +1,5 @@
 /**
- * The regions, districts, communes and fokontany of Madagascar. Part of malagasy-intl by Mdgascar.
+ * The regions, districts, communes and fokontany of Madagascar. Part of malagasy-address by Mdgascar.
  *
  * @packageDocumentation
  */
@@ -23,7 +23,7 @@ export {
 export { fetchBlobReader } from './fetch-blob-reader.ts';
 export { type Place, type PlaceLevel, type PlaceWithParents } from './places.ts';
 export {
-  MalagasyIntlError,
+  MalagasyAddressError,
   SPEC_VERSION,
   describeError,
   type ErrorCode,

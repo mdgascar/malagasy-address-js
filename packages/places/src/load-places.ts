@@ -1,6 +1,6 @@
 import { createPlaceBook, type PlaceBook } from './place-book.ts';
 import { CODE_LENGTHS } from './generated/divisions.ts';
-import { MalagasyIntlError } from './generated/error-codes.ts';
+import { MalagasyAddressError } from './generated/error-codes.ts';
 import { readPlaceCode } from './place-code.ts';
 import { CORE_TABLES } from './places.ts';
 
@@ -53,7 +53,7 @@ function regionCodeOf(input: string): string {
   const known = readPlaceCode(CORE_TABLES, input);
   if (!known.success) throw known.error;
   if (known.data.level !== 'region')
-    throw new MalagasyIntlError('INVALID_FORMAT', NOT_A_REGION_MESSAGE);
+    throw new MalagasyAddressError('INVALID_FORMAT', NOT_A_REGION_MESSAGE);
   return known.data.code;
 }
 
@@ -82,7 +82,7 @@ function fokontanyEntries(communeCode: string, value: FokontanyOfCommune): [stri
  *
  * @param options - The reader and, optionally, the regions to load.
  * @returns An {@link PlaceBook} with the same functions as the package.
- * @throws {@link MalagasyIntlError} `INVALID_FORMAT` or `UNKNOWN_PLACE` for a region code that is not one.
+ * @throws {@link MalagasyAddressError} `INVALID_FORMAT` or `UNKNOWN_PLACE` for a region code that is not one.
  *
  * @example
  * ```ts

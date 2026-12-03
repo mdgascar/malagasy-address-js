@@ -1,5 +1,5 @@
 {
-  "name": "malagasy-intl-js",
+  "name": "malagasy-address-js",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
   "features": {
     "ghcr.io/guiyomh/features/just:0": {},

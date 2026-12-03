@@ -37,11 +37,11 @@ export interface LoadPlacesOptions {
 }
 
 // @public
-export class MalagasyIntlError extends Error {
+export class MalagasyAddressError extends Error {
     static [Symbol.hasInstance](value: unknown): boolean;
     constructor(code: ErrorCode, message: string);
     readonly code: ErrorCode;
-    readonly name = "MalagasyIntlError";
+    readonly name = "MalagasyAddressError";
 }
 
 // @public
@@ -86,7 +86,7 @@ export type SafeParseResult<T> = {
     readonly data: T;
 } | {
     readonly success: false;
-    readonly error: MalagasyIntlError;
+    readonly error: MalagasyAddressError;
 };
 
 // @public

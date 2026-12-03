@@ -1,6 +1,6 @@
 import { foldName } from './fold-name.ts';
 import { MAX_INPUT_LENGTH, MAX_SEARCH_RESULTS, MIN_SEARCH_LENGTH } from './generated/divisions.ts';
-import { MalagasyIntlError, type SafeParseResult } from './generated/error-codes.ts';
+import { MalagasyAddressError, type SafeParseResult } from './generated/error-codes.ts';
 import { readPlaceCode } from './place-code.ts';
 import {
   PLACE_LEVELS,
@@ -54,13 +54,13 @@ export function listIn(tables: PlaceTables, parentCode?: string | null): Place[]
 }
 
 function foldedSearchText(text: unknown): string {
-  if (typeof text !== 'string') throw new MalagasyIntlError('INVALID_TYPE', NOT_TEXT_MESSAGE);
+  if (typeof text !== 'string') throw new MalagasyAddressError('INVALID_TYPE', NOT_TEXT_MESSAGE);
   if (text.length > MAX_INPUT_LENGTH) {
-    throw new MalagasyIntlError('INVALID_FORMAT', TOO_LONG_MESSAGE);
+    throw new MalagasyAddressError('INVALID_FORMAT', TOO_LONG_MESSAGE);
   }
   const folded = foldName(text);
   if (folded.length < MIN_SEARCH_LENGTH) {
-    throw new MalagasyIntlError('INVALID_FORMAT', TOO_SHORT_MESSAGE);
+    throw new MalagasyAddressError('INVALID_FORMAT', TOO_SHORT_MESSAGE);
   }
   return folded;
 }
@@ -68,7 +68,7 @@ function foldedSearchText(text: unknown): string {
 function searchedLevels(level: PlaceLevel | undefined): readonly PlaceLevel[] {
   if (level === undefined) return PLACE_LEVELS;
   if (!PLACE_LEVELS.includes(level)) {
-    throw new MalagasyIntlError('INVALID_FORMAT', UNKNOWN_LEVEL_MESSAGE);
+    throw new MalagasyAddressError('INVALID_FORMAT', UNKNOWN_LEVEL_MESSAGE);
   }
   return [level];
 }

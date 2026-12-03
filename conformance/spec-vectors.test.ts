@@ -49,7 +49,7 @@ describe.each(modules)('spec/modules/%s/tests.yaml', async (module) => {
         expect(call()).toEqual(vector.expected);
       } else {
         expect(call).toThrow(
-          expect.objectContaining({ name: 'MalagasyIntlError', code: vector.error }),
+          expect.objectContaining({ name: 'MalagasyAddressError', code: vector.error }),
         );
       }
     },

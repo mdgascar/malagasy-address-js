@@ -8,7 +8,7 @@ import { searchIn } from './queries.ts';
  * @param text - What to look for, at least two characters.
  * @param level - Search only this level; every level when left out.
  * @returns At most 50 places with their parents, in code order. Nothing found is an empty list.
- * @throws {@link MalagasyIntlError} `INVALID_TYPE` for anything but text, `INVALID_FORMAT` for a text that is too short or
+ * @throws {@link MalagasyAddressError} `INVALID_TYPE` for anything but text, `INVALID_FORMAT` for a text that is too short or
  *   too long, or an unknown level.
  *
  * @example

@@ -23,7 +23,7 @@ export function safeFindPlace(input: unknown): SafeParseResult<PlaceWithParents>
  *
  * @param input - The code, such as `MG11102`.
  * @returns The place and its parents, from the region down.
- * @throws {@link MalagasyIntlError} `INVALID_TYPE` for anything but text, `INVALID_FORMAT` for text that is not a place
+ * @throws {@link MalagasyAddressError} `INVALID_TYPE` for anything but text, `INVALID_FORMAT` for text that is not a place
  *   code, `UNKNOWN_PLACE` for a well formed code that matches no place.
  *
  * @example

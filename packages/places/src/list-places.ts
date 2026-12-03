@@ -7,7 +7,7 @@ import { listIn } from './queries.ts';
  *
  * @param parentCode - The code of the parent, or nothing for the regions.
  * @returns The places in code order.
- * @throws {@link MalagasyIntlError} `INVALID_TYPE` for anything but text, `INVALID_FORMAT` for text that is not a place
+ * @throws {@link MalagasyAddressError} `INVALID_TYPE` for anything but text, `INVALID_FORMAT` for text that is not a place
  *   code, `UNKNOWN_PLACE` for a well formed code that matches no place.
  *
  * @example

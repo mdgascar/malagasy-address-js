@@ -78,24 +78,24 @@ Rules and sources: [spec/${name}](https://github.com/mdgascar/malagasy-address-s
 
 function indexFor(name: string, functionName: string): string {
   return `/**
- * ${PLACEHOLDER_SUMMARY} Part of malagasy-intl by Mdgascar.
+ * ${PLACEHOLDER_SUMMARY} Part of malagasy-address by Mdgascar.
  *
  * @packageDocumentation
  */
 export { ${functionName} } from './${name}.ts';
-export { MalagasyIntlError, SPEC_VERSION, type ErrorCode } from './generated/error-codes.ts';
+export { MalagasyAddressError, SPEC_VERSION, type ErrorCode } from './generated/error-codes.ts';
 `;
 }
 
 function sourceFor(functionName: string): string {
-  return `import { MalagasyIntlError } from './generated/error-codes.ts';
+  return `import { MalagasyAddressError } from './generated/error-codes.ts';
 
 /**
  * Placeholder: replace with the module's real function, spec first.
  *
  * @param input - A string.
  * @returns The same string.
- * @throws {@link MalagasyIntlError} \`INVALID_TYPE\` if \`input\` is not a string.
+ * @throws {@link MalagasyAddressError} \`INVALID_TYPE\` if \`input\` is not a string.
  *
  * @example
  * \`\`\`ts
@@ -103,7 +103,7 @@ function sourceFor(functionName: string): string {
  * \`\`\`
  */
 export function ${functionName}(input: unknown): string {
-  if (typeof input !== 'string') throw new MalagasyIntlError('INVALID_TYPE', 'Expected a string.');
+  if (typeof input !== 'string') throw new MalagasyAddressError('INVALID_TYPE', 'Expected a string.');
   return input;
 }
 `;

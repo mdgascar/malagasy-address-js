@@ -35,7 +35,7 @@ the file from the disk as above, or host the `data/` folder and use
 `fetchBlobReader('https://example.com/malagasy-data/')` in a browser or on a server. Without
 `regions`, all 24 regions load.
 
-Errors are `MalagasyIntlError` with a shared code: `INVALID_TYPE`, `INVALID_FORMAT`,
+Errors are `MalagasyAddressError` with a shared code: `INVALID_TYPE`, `INVALID_FORMAT`,
 `UNKNOWN_PLACE`. `safeFindPlace` returns `{ success, data | error }` instead of throwing.
 
 ## Requirements
