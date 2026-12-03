@@ -6,7 +6,7 @@ js:
       - any-glob-to-any-file: [packages/**, conformance/**]
 ci:
   - changed-files:
-      - any-glob-to-any-file: [.github/**, justfile, lefthook.yml, renovate.json]
+      - any-glob-to-any-file: [.github/**, justfile, .config/**]
 docs:
   - changed-files:
       - any-glob-to-any-file: [docs/**, '**/*.md']

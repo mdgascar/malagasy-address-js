@@ -1,5 +1,5 @@
 import { createPlaceBook, type PlaceBook } from './place-book.ts';
-import { CODE_LENGTHS } from './generated/divisions.ts';
+import { CODE_LENGTHS, CODE_PREFIX } from './generated/divisions.ts';
 import { MalagasyAddressError } from './generated/error-codes.ts';
 import { readPlaceCode } from './place-code.ts';
 import { CORE_TABLES } from './places.ts';
@@ -47,7 +47,7 @@ export interface LoadPlacesOptions {
 }
 
 const FOKONTANY_NUMBER_WIDTH = CODE_LENGTHS.fokontany - CODE_LENGTHS.commune;
-const NOT_A_REGION_MESSAGE = 'Expected the code of a region, such as MG11.';
+const NOT_A_REGION_MESSAGE = `Expected the code of a region, such as ${CODE_PREFIX}11.`;
 
 function regionCodeOf(input: string): string {
   const known = readPlaceCode(CORE_TABLES, input);

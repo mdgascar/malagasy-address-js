@@ -47,7 +47,7 @@ The code is MIT. The place data comes from the OCHA COD-AB for Madagascar (CC BY
 
 Data and test vectors go to
 [malagasy-address-spec](https://github.com/mdgascar/malagasy-address-spec), no code needed. Code
-changes: start with [CONTRIBUTING.md](CONTRIBUTING.md).
+changes: start with [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 ## License
 

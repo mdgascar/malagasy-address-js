@@ -1,4 +1,5 @@
 /** Every coding rule in docs/CODING.md that a tool can check is enforced here. */
+import path from 'node:path';
 import eslint from '@eslint/js';
 import jsdoc from 'eslint-plugin-jsdoc';
 import nodePlugin from 'eslint-plugin-n';
@@ -50,7 +51,10 @@ export default tseslint.config(
   tseslint.configs.stylisticTypeChecked,
   {
     languageOptions: {
-      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: path.resolve(import.meta.dirname, '..'),
+      },
     },
     rules: {
       '@typescript-eslint/naming-convention': ['error', ...namingRules],

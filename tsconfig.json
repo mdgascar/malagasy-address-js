@@ -28,6 +28,12 @@
       "@mdgascar/*": ["./packages/*/src/index.ts"]
     }
   },
-  "include": ["packages/**/*.ts", "conformance/**/*.ts", "tools/**/*.ts", "*.ts", "*.js"],
+  "include": [
+    "packages/**/*.ts",
+    "conformance/**/*.ts",
+    "tools/**/*.ts",
+    ".config/*.ts",
+    ".config/*.js"
+  ],
   "exclude": ["**/dist/**", "**/node_modules/**", "spec/**"]
 }
