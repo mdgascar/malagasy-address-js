@@ -78,9 +78,6 @@ export type RegionBlob = Readonly<Record<string, FokontanyOfCommune>>;
 export function safeFindPlace(input: unknown): SafeParseResult<PlaceWithParents>;
 
 // @public
-export function safeListPlaces(...args: Parameters<typeof listPlaces>): SafeParseResult<ReturnType<typeof listPlaces>>;
-
-// @public
 export type SafeParseResult<T> = {
     readonly success: true;
     readonly data: T;
@@ -90,9 +87,6 @@ export type SafeParseResult<T> = {
 };
 
 // @public
-export function safeSearchPlaces(...args: Parameters<typeof searchPlaces>): SafeParseResult<ReturnType<typeof searchPlaces>>;
-
-// @public
 export function searchPlaces(text: string, level?: PlaceLevel): PlaceWithParents[];
 
 // @public
@@ -100,12 +94,6 @@ export const SPEC_VERSION = "0.1.0";
 
 // @public
 export function tryFindPlace(input: unknown): PlaceWithParents | undefined;
-
-// @public
-export function tryListPlaces(...args: Parameters<typeof listPlaces>): ReturnType<typeof listPlaces> | undefined;
-
-// @public
-export function trySearchPlaces(...args: Parameters<typeof searchPlaces>): ReturnType<typeof searchPlaces> | undefined;
 
 // (No @packageDocumentation comment for this package)
 
