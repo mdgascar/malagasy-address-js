@@ -1,16 +1,27 @@
 import { describe, expect, test, vi } from 'vitest';
 import {
   MalagasyAddressError,
+  distanceBetween,
   findPlace,
   formatPlace,
   listPlaces,
+  locatePlace,
+  nearestPlace,
   safeFindPlace,
+  safeLocatePlace,
   searchPlaces,
   tryFindPlace,
   type SearchOptions,
 } from '../src/index.ts';
 import { MAX_INPUT_LENGTH, MAX_SEARCH_RESULTS } from '../src/generated/divisions.ts';
-import { fetchBlobReader, loadPlaces, type BlobReader, type RegionBlob } from '../src/index.ts';
+import {
+  fetchBlobReader,
+  loadPlaces,
+  type BlobReader,
+  type GeoBlob,
+  type PlaceLevel,
+  type RegionBlob,
+} from '../src/index.ts';
 import { fileBlobReader } from '../../../conformance/file-blob-reader.ts';
 
 const REGION_CODE = 'MG11';
@@ -243,6 +254,12 @@ describe('loadPlaces', () => {
   const FIRST_NAME = 'First';
   const MADE_UP_COMMUNE = 'MG11102430';
   const NOT_JSON = '<html>not found</html>';
+  const MADE_UP_LATITUDE = -18.8;
+  const MADE_UP_LONGITUDE = 47.4;
+  const MADE_UP_AREA = 1.5;
+  const TWO_NUMBERS = [MADE_UP_LATITUDE, MADE_UP_LONGITUDE];
+  const THREE_WITH_NAME = [MADE_UP_LATITUDE, MADE_UP_LONGITUDE, FIRST_NAME];
+  const MADE_UP_GEO = [MADE_UP_LATITUDE, MADE_UP_LONGITUDE, MADE_UP_AREA] as const;
 
   test('adds the fokontany of the loaded regions to every function', async () => {
     const places = await loadPlaces({ read: fileBlobReader(), regions: [REGION_CODE] });
@@ -270,11 +287,15 @@ describe('loadPlaces', () => {
     const paths: string[] = [];
     const read: BlobReader = (path) => {
       paths.push(path);
-      const blob: RegionBlob = {
+      const names: RegionBlob = {
         [MADE_UP_COMMUNE]: [FIRST_NAME],
         MG11102440: { [SECOND_NUMBER]: SECOND_NAME },
       };
-      return Promise.resolve(blob);
+      const geo: GeoBlob = {
+        [`${MADE_UP_COMMUNE}001`]: MADE_UP_GEO,
+        [`MG11102440${SECOND_NUMBER}`]: MADE_UP_GEO,
+      };
+      return Promise.resolve(path.startsWith('geo/') ? geo : names);
     };
 
     const places = await loadPlaces({
@@ -282,9 +303,10 @@ describe('loadPlaces', () => {
       regions: [REGION_CODE, REGION_CODE.toLowerCase()],
     });
 
-    expect(paths).toEqual([`fokontany/${REGION_CODE}.json`]);
+    expect(paths).toEqual([`fokontany/${REGION_CODE}.json`, `geo/${REGION_CODE}.json`]);
     expect(places.findPlace(`${MADE_UP_COMMUNE}001`).name).toBe(FIRST_NAME);
     expect(places.findPlace(`MG11102440${SECOND_NUMBER}`).name).toBe(SECOND_NAME);
+    expect(places.locatePlace(`${MADE_UP_COMMUNE}001`).areaKm2).toBe(MADE_UP_GEO[2]);
   });
 
   test('rejects a code that is not the code of a region', async () => {
@@ -318,11 +340,24 @@ describe('loadPlaces', () => {
     vi.unstubAllGlobals();
   });
   test.each([
-    ['a file that is not an object', null],
-    ['a commune that is not a list or a map', { [MADE_UP_COMMUNE]: null }],
-    ['a fokontany name that is not text', { [MADE_UP_COMMUNE]: [FIRST_NAME, NOT_TEXT] }],
-  ])('rejects %s with INVALID_FORMAT', async (_description, blob) => {
-    const read = () => Promise.resolve(blob as RegionBlob);
+    ['a file that is not an object', null, {}],
+    ['a commune that is not a list or a map', { [MADE_UP_COMMUNE]: null }, {}],
+    ['a fokontany name that is not text', { [MADE_UP_COMMUNE]: [FIRST_NAME, NOT_TEXT] }, {}],
+    ['a geo file that is not an object', { [MADE_UP_COMMUNE]: [FIRST_NAME] }, null],
+    [
+      'a geo entry that is not three numbers',
+      { [MADE_UP_COMMUNE]: [FIRST_NAME] },
+      { [`${MADE_UP_COMMUNE}001`]: TWO_NUMBERS },
+    ],
+    [
+      'a geo entry with a name in it',
+      { [MADE_UP_COMMUNE]: [FIRST_NAME] },
+      { [`${MADE_UP_COMMUNE}001`]: THREE_WITH_NAME },
+    ],
+    ['a fokontany without a point', { [MADE_UP_COMMUNE]: [FIRST_NAME] }, {}],
+  ])('rejects %s with INVALID_FORMAT', async (_description, names, geo) => {
+    const read = (path: string) =>
+      Promise.resolve((path.startsWith('geo/') ? geo : names) as RegionBlob);
 
     await expect(loadPlaces({ read, regions: [REGION_CODE] })).rejects.toMatchObject({
       code: 'INVALID_FORMAT',
@@ -336,5 +371,124 @@ describe('loadPlaces', () => {
       code: 'INVALID_FORMAT',
     });
     vi.unstubAllGlobals();
+  });
+});
+
+describe('points, areas and distances', () => {
+  const LATITUDE_IN_ANALAMANGA = -18.9;
+  const LONGITUDE_IN_ANALAMANGA = 47.52;
+  const LATITUDE_OF_PARIS = 48.85;
+  const LONGITUDE_OF_PARIS = 2.35;
+  const LATITUDE_TOO_HIGH = 91;
+  const LONGITUDE_TOO_HIGH = 181;
+  const NOT_A_NUMBER = 'x';
+  const NOT_FINITE = Number.POSITIVE_INFINITY;
+  const FOKONTANY_NAME_FOR_GEO = 'Ankadinandriana';
+  const ANOTHER_REGION_CODE = 'MG12';
+
+  test('locates a place by its code in any case', () => {
+    const location = locatePlace(` ${REGION_CODE.toLowerCase()} `);
+
+    expect(Object.keys(location)).toEqual(['latitude', 'longitude', 'areaKm2']);
+    expect(location.areaKm2).toBeGreaterThan(0);
+  });
+
+  test('safeLocatePlace reports the reason instead of throwing', () => {
+    expect(safeLocatePlace(REGION_CODE).success).toBe(true);
+    expect(safeLocatePlace(UNKNOWN_REGION_CODE)).toMatchObject({
+      success: false,
+      error: { code: 'UNKNOWN_PLACE' },
+    });
+  });
+
+  test('locatePlace throws the errors of findPlace', () => {
+    expect(thrownCode(() => locatePlace(NOT_A_CODE))).toBe('INVALID_FORMAT');
+    expect(thrownCode(() => locatePlace(UNKNOWN_REGION_CODE))).toBe('UNKNOWN_PLACE');
+    expect(thrownCode(() => locatePlace(NOT_TEXT as unknown as string))).toBe('INVALID_TYPE');
+  });
+
+  test('the distance of a place to itself is zero and of two places is symmetric', () => {
+    expect(distanceBetween(DISTRICT_CODE, DISTRICT_CODE)).toBe(0);
+    expect(distanceBetween(REGION_CODE, ANOTHER_REGION_CODE)).toBeGreaterThan(0);
+    expect(distanceBetween(REGION_CODE, ANOTHER_REGION_CODE)).toBe(
+      distanceBetween(ANOTHER_REGION_CODE, REGION_CODE),
+    );
+  });
+
+  test('distanceBetween checks both codes', () => {
+    expect(thrownCode(() => distanceBetween(NOT_A_CODE, REGION_CODE))).toBe('INVALID_FORMAT');
+    expect(thrownCode(() => distanceBetween(REGION_CODE, UNKNOWN_REGION_CODE))).toBe(
+      'UNKNOWN_PLACE',
+    );
+  });
+
+  test('finds the nearest place of a level with its parents', () => {
+    const place = nearestPlace(LATITUDE_IN_ANALAMANGA, LONGITUDE_IN_ANALAMANGA, 'commune');
+
+    expect(place.level).toBe('commune');
+    expect(place.parents.map((parent) => parent.level)).toEqual(['region', 'district']);
+  });
+
+  test('the point of a place is nearest to that place', () => {
+    const { latitude, longitude } = locatePlace(COMMUNE_CODE);
+
+    expect(nearestPlace(latitude, longitude, 'commune').code).toBe(COMMUNE_CODE);
+  });
+
+  test.each([
+    [
+      'a latitude that is not a number',
+      [NOT_A_NUMBER, LONGITUDE_IN_ANALAMANGA, 'region'],
+      'INVALID_TYPE',
+    ],
+    [
+      'a longitude that is not finite',
+      [LATITUDE_IN_ANALAMANGA, NOT_FINITE, 'region'],
+      'INVALID_TYPE',
+    ],
+    [
+      'a level that is not text',
+      [LATITUDE_IN_ANALAMANGA, LONGITUDE_IN_ANALAMANGA, NOT_TEXT],
+      'INVALID_TYPE',
+    ],
+    [
+      'an unknown level',
+      [LATITUDE_IN_ANALAMANGA, LONGITUDE_IN_ANALAMANGA, NOT_A_LEVEL],
+      'INVALID_FORMAT',
+    ],
+    [
+      'a latitude out of range',
+      [LATITUDE_TOO_HIGH, LONGITUDE_IN_ANALAMANGA, 'region'],
+      'OUT_OF_RANGE',
+    ],
+    [
+      'a longitude out of range',
+      [LATITUDE_IN_ANALAMANGA, LONGITUDE_TOO_HIGH, 'region'],
+      'OUT_OF_RANGE',
+    ],
+    [
+      'a point outside Madagascar',
+      [LATITUDE_OF_PARIS, LONGITUDE_OF_PARIS, 'region'],
+      'OUT_OF_RANGE',
+    ],
+    [
+      'fokontany that are not loaded',
+      [LATITUDE_IN_ANALAMANGA, LONGITUDE_IN_ANALAMANGA, 'fokontany'],
+      'UNKNOWN_PLACE',
+    ],
+  ])('nearestPlace rejects %s', (_description, query, code) => {
+    const [latitude, longitude, level] = query as [number, number, PlaceLevel];
+
+    expect(thrownCode(() => nearestPlace(latitude, longitude, level))).toBe(code);
+  });
+
+  test('a loaded book has the same functions with the fokontany', async () => {
+    const places = await loadPlaces({ read: fileBlobReader(), regions: [REGION_CODE] });
+    const { latitude, longitude } = places.locatePlace(FOKONTANY_CODE);
+
+    expect(places.nearestPlace(latitude, longitude, 'fokontany').code).toBe(FOKONTANY_CODE);
+    expect(places.nearestPlace(latitude, longitude, 'fokontany').name).toBe(FOKONTANY_NAME_FOR_GEO);
+    expect(places.distanceBetween(FOKONTANY_CODE, COMMUNE_CODE)).toBeGreaterThanOrEqual(0);
+    expect(thrownCode(() => places.locatePlace(UNKNOWN_REGION_CODE))).toBe('UNKNOWN_PLACE');
   });
 });

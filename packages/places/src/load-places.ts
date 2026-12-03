@@ -1,3 +1,4 @@
+import { CORE_GEO, type GeoTables } from './geo.ts';
 import { createPlaceBook, type PlaceBook } from './place-book.ts';
 import { CODE_LENGTHS, CODE_PREFIX } from './generated/divisions.ts';
 import { MalagasyAddressError } from './generated/error-codes.ts';
@@ -21,6 +22,17 @@ export type FokontanyOfCommune = readonly string[] | Readonly<Record<string, str
 export type RegionBlob = Readonly<Record<string, FokontanyOfCommune>>;
 
 /**
+ * The raw file of one region, `geo/MG11.json`: the latitude, longitude and area in km2 of each
+ * fokontany, by code.
+ *
+ * @example
+ * ```ts
+ * const blob: GeoBlob = { MG11102430001: [-18.8, 47.4, 1.5] };
+ * ```
+ */
+export type GeoBlob = Readonly<Record<string, readonly [number, number, number]>>;
+
+/**
  * Gets a raw file of the package by its path: `fetchBlobReader` in a browser or on a server, or
  * your own function that reads the file from the disk.
  *
@@ -29,7 +41,7 @@ export type RegionBlob = Readonly<Record<string, FokontanyOfCommune>>;
  * const read: BlobReader = async (path) => (await fetch(`/data/${path}`)).json();
  * ```
  */
-export type BlobReader = (path: string) => Promise<RegionBlob>;
+export type BlobReader = (path: string) => Promise<RegionBlob | GeoBlob>;
 
 /**
  * What to load.
@@ -47,7 +59,8 @@ export interface LoadPlacesOptions {
 }
 
 const FOKONTANY_NUMBER_WIDTH = CODE_LENGTHS.fokontany - CODE_LENGTHS.commune;
-const NOT_A_BLOB_MESSAGE = 'A fokontany file must map commune codes to lists or maps of names.';
+const NOT_A_BLOB_MESSAGE =
+  'A fokontany file must map commune codes to lists or maps of names, and a geo file must give each fokontany a latitude, a longitude and an area.';
 const NOT_A_REGION_MESSAGE = `Expected the code of a region, such as ${CODE_PREFIX}11.`;
 
 function regionCodeOf(input: string): string {
@@ -89,6 +102,23 @@ function fokontanyEntries(communeCode: string, value: unknown): [string, string]
   ]);
 }
 
+const GEO_ENTRY_LENGTH = 3;
+
+function isGeoEntry(value: unknown): value is readonly [number, number, number] {
+  return (
+    Array.isArray(value) &&
+    value.length === GEO_ENTRY_LENGTH &&
+    value.every((item) => typeof item === 'number')
+  );
+}
+
+function geoEntries(blob: unknown): [string, readonly [number, number, number]][] {
+  return blobEntries(blob).map(([code, value]) => {
+    if (!isGeoEntry(value)) throw invalidBlob();
+    return [code, value];
+  });
+}
+
 function blobEntries(blob: unknown): [string, unknown][] {
   if (!isRecord(blob)) throw invalidBlob();
   return Object.entries(blob);
@@ -108,18 +138,26 @@ function blobEntries(blob: unknown): [string, unknown][] {
  * ```ts
  * const read: BlobReader = async (path) => JSON.parse(await readFile(`./data/${path}`, 'utf8'));
  * const places = await loadPlaces({ read, regions: ['MG11'] });
- * places.searchPlaces('ankadinandriana', 'fokontany')[0]?.code; // 'MG11102430001'
+ * places.searchPlaces('ankadinandriana', { level: 'fokontany' })[0]?.code; // 'MG11102430001'
  * ```
  */
 export async function loadPlaces(options: LoadPlacesOptions): Promise<PlaceBook> {
   const regions = [
     ...new Set((options.regions ?? Object.keys(CORE_TABLES.region)).map(regionCodeOf)),
   ];
-  const blobs = await Promise.all(regions.map((code) => options.read(`fokontany/${code}.json`)));
+  const [blobs, geoBlobs] = await Promise.all([
+    Promise.all(regions.map((code) => options.read(`fokontany/${code}.json`))),
+    Promise.all(regions.map((code) => options.read(`geo/${code}.json`))),
+  ]);
   const fokontany = Object.fromEntries(
     blobs.flatMap((blob) =>
       blobEntries(blob).flatMap(([communeCode, value]) => fokontanyEntries(communeCode, value)),
     ),
   );
-  return createPlaceBook({ ...CORE_TABLES, fokontany });
+  const fokontanyGeo = Object.fromEntries(geoBlobs.flatMap(geoEntries));
+  if (Object.keys(fokontany).some((code) => !Object.hasOwn(fokontanyGeo, code))) {
+    throw invalidBlob();
+  }
+  const geo: GeoTables = { ...CORE_GEO, fokontany: fokontanyGeo };
+  return createPlaceBook({ ...CORE_TABLES, fokontany }, geo);
 }

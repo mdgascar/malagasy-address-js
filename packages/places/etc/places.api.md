@@ -5,7 +5,7 @@
 ```ts
 
 // @public
-export type BlobReader = (path: string) => Promise<RegionBlob>;
+export type BlobReader = (path: string) => Promise<RegionBlob | GeoBlob>;
 
 // @public
 export function describeError(error: ErrorCode | {
@@ -13,7 +13,10 @@ export function describeError(error: ErrorCode | {
 }, locale?: MessageLocale): string;
 
 // @public
-export type ErrorCode = 'INVALID_TYPE' | 'INVALID_FORMAT' | 'UNKNOWN_PLACE';
+export function distanceBetween(codeA: string, codeB: string): number;
+
+// @public
+export type ErrorCode = 'INVALID_TYPE' | 'INVALID_FORMAT' | 'UNKNOWN_PLACE' | 'OUT_OF_RANGE';
 
 // @public
 export function fetchBlobReader(baseUrl: string): BlobReader;
@@ -28,6 +31,9 @@ export type FokontanyOfCommune = readonly string[] | Readonly<Record<string, str
 export function formatPlace(input: string): string;
 
 // @public
+export type GeoBlob = Readonly<Record<string, readonly [number, number, number]>>;
+
+// @public
 export function listPlaces(parentCode?: string | null): Place[];
 
 // @public
@@ -38,6 +44,9 @@ export interface LoadPlacesOptions {
     readonly read: BlobReader;
     readonly regions?: readonly string[];
 }
+
+// @public
+export function locatePlace(input: string): PlaceLocation;
 
 // @public
 export class MalagasyAddressError extends Error {
@@ -51,6 +60,9 @@ export class MalagasyAddressError extends Error {
 export type MessageLocale = 'en' | 'fr';
 
 // @public
+export function nearestPlace(latitude: number, longitude: number, level: PlaceLevel): PlaceWithParents;
+
+// @public
 export interface Place {
     readonly code: string;
     readonly level: PlaceLevel;
@@ -59,9 +71,12 @@ export interface Place {
 
 // @public
 export interface PlaceBook {
+    readonly distanceBetween: (codeA: string, codeB: string) => number;
     readonly findPlace: (input: string) => PlaceWithParents;
     readonly formatPlace: (input: string) => string;
     readonly listPlaces: (parentCode?: string | null) => Place[];
+    readonly locatePlace: (input: string) => PlaceLocation;
+    readonly nearestPlace: (latitude: number, longitude: number, level: PlaceLevel) => PlaceWithParents;
     readonly safeFindPlace: (input: unknown) => SafeParseResult<PlaceWithParents>;
     readonly searchPlaces: (text: string, options?: SearchOptions) => PlaceWithParents[];
     readonly tryFindPlace: (input: unknown) => PlaceWithParents | undefined;
@@ -69,6 +84,13 @@ export interface PlaceBook {
 
 // @public
 export type PlaceLevel = 'region' | 'district' | 'commune' | 'fokontany';
+
+// @public
+export interface PlaceLocation {
+    readonly areaKm2: number;
+    readonly latitude: number;
+    readonly longitude: number;
+}
 
 // @public
 export interface PlaceWithParents extends Place {
@@ -80,6 +102,9 @@ export type RegionBlob = Readonly<Record<string, FokontanyOfCommune>>;
 
 // @public
 export function safeFindPlace(input: unknown): SafeParseResult<PlaceWithParents>;
+
+// @public
+export function safeLocatePlace(input: unknown): SafeParseResult<PlaceLocation>;
 
 // @public
 export type SafeParseResult<T> = {
