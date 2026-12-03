@@ -1,7 +1,7 @@
 # @mdgascar/places
 
 Find, list and search the regions, districts, communes and fokontany of Madagascar, from the
-OCHA COD-AB list (https://data.humdata.org/dataset/cod-ab-mdg, CC BY-IGO, see the NOTICE of the
+OCHA COD-AB list ([COD-AB for Madagascar](https://data.humdata.org/dataset/cod-ab-mdg), CC BY-IGO, see the NOTICE of the
 repository). Zero dependencies, ESM + CommonJS +
 types.
 
