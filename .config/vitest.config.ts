@@ -2,7 +2,8 @@ import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-const packagesDir = fileURLToPath(new URL('packages/', import.meta.url));
+const rootDir = fileURLToPath(new URL('..', import.meta.url));
+const packagesDir = `${rootDir}packages/`;
 const packageAliases = [
   ...readdirSync(packagesDir).map((name) => ({
     find: new RegExp(`^@mdgascar/${name}$`),
@@ -14,6 +15,7 @@ const packageAliases = [
 const FULL_COVERAGE = 100;
 
 export default defineConfig({
+  root: rootDir,
   resolve: { alias: packageAliases },
   test: {
     include: ['packages/*/test/**/*.test.ts', 'conformance/**/*.test.ts', 'tools/**/*.test.ts'],
