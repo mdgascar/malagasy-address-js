@@ -1,6 +1,6 @@
 {
   "name": "@mdgascar/places",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The regions, districts, communes and fokontany of Madagascar: find, list and search by code or name.",
   "license": "MIT",
   "author": "Mdgascar contributors",
