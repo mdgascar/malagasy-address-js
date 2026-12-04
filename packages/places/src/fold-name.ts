@@ -1,6 +1,6 @@
 const COMBINING_MARKS = /\p{M}/gu;
 const PUNCTUATION_AND_SPACES = /[-'’./()\s]+/gu;
-const WORD_SEPARATOR = ' ';
+export const WORD_SEPARATOR = ' ';
 
 /**
  * @internal Writes a name so that searching ignores case, accents and punctuation.

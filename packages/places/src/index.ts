@@ -4,19 +4,20 @@
  * @packageDocumentation
  */
 export { findPlace, safeFindPlace, tryFindPlace } from './find-place.ts';
+export { distanceBetween } from './distance-between.ts';
+export { formatPlace } from './format-place.ts';
+export { locatePlace } from './locate-place.ts';
+export { nearestPlace } from './nearest-place.ts';
+export { type PlaceLocation } from './geo.ts';
 export { listPlaces } from './list-places.ts';
 export { searchPlaces } from './search-places.ts';
-export {
-  safeListPlaces,
-  safeSearchPlaces,
-  tryListPlaces,
-  trySearchPlaces,
-} from './safe-writers.ts';
 export { type PlaceBook } from './place-book.ts';
+export { type SearchOptions } from './search-options.ts';
 export {
   loadPlaces,
   type BlobReader,
   type FokontanyOfCommune,
+  type GeoBlob,
   type LoadPlacesOptions,
   type RegionBlob,
 } from './load-places.ts';

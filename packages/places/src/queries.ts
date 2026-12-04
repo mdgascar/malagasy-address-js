@@ -1,9 +1,14 @@
-import { foldName } from './fold-name.ts';
-import { MAX_INPUT_LENGTH, MAX_SEARCH_RESULTS, MIN_SEARCH_LENGTH } from './generated/divisions.ts';
+import { WORD_SEPARATOR, foldName } from './fold-name.ts';
+import {
+  MAX_INPUT_LENGTH,
+  MAX_SEARCH_RESULTS,
+  MIN_SEARCH_LENGTH,
+  PATH_SEPARATOR,
+} from './generated/divisions.ts';
 import { MalagasyAddressError, type SafeParseResult } from './generated/error-codes.ts';
 import { readPlaceCode } from './place-code.ts';
+import { readSearchOptions } from './search-options.ts';
 import {
-  PLACE_LEVELS,
   childLevelOf,
   placeWithParents,
   placeWithoutParents,
@@ -16,7 +21,6 @@ import {
 const NOT_TEXT_MESSAGE = 'Expected the text to search for as a string.';
 const TOO_LONG_MESSAGE = `Search for at most ${String(MAX_INPUT_LENGTH)} characters.`;
 const TOO_SHORT_MESSAGE = `Search for at least ${String(MIN_SEARCH_LENGTH)} characters.`;
-const UNKNOWN_LEVEL_MESSAGE = `Expected a level: ${PLACE_LEVELS.join(', ')}.`;
 
 /**
  * @internal Finds a place by its code without throwing.
@@ -55,7 +59,7 @@ export function listIn(tables: PlaceTables, parentCode?: string | null): Place[]
 
 function foldedSearchText(text: unknown): string {
   if (typeof text !== 'string') throw new MalagasyAddressError('INVALID_TYPE', NOT_TEXT_MESSAGE);
-  if (text.length > MAX_INPUT_LENGTH) {
+  if (Array.from(text).length > MAX_INPUT_LENGTH) {
     throw new MalagasyAddressError('INVALID_FORMAT', TOO_LONG_MESSAGE);
   }
   const folded = foldName(text);
@@ -65,47 +69,109 @@ function foldedSearchText(text: unknown): string {
   return folded;
 }
 
-function searchedLevels(level: PlaceLevel | undefined): readonly PlaceLevel[] {
-  if (level === undefined) return PLACE_LEVELS;
-  if (!PLACE_LEVELS.includes(level)) {
-    throw new MalagasyAddressError('INVALID_FORMAT', UNKNOWN_LEVEL_MESSAGE);
-  }
-  return [level];
-}
+type FoldedNames = Readonly<Record<PlaceLevel, readonly (readonly [string, string])[]>>;
 
-function codesContaining(
-  tables: PlaceTables,
-  level: PlaceLevel,
-  foldedText: string,
-): [string, PlaceLevel][] {
-  return Object.entries(tables[level])
-    .filter(([, name]) => foldName(name).includes(foldedText))
-    .map(([code]) => [code, level]);
-}
-
-function byCode(left: readonly [string, PlaceLevel], right: readonly [string, PlaceLevel]): number {
-  return left[0] < right[0] ? -1 : 1;
+/** The tables with every name folded once, so each search only compares text. */
+export interface SearchIndex {
+  readonly tables: PlaceTables;
+  readonly foldedNames: FoldedNames;
 }
 
 /**
- * @internal Searches the places whose name contains a text.
+ * @internal Folds every name of the tables once, for {@link searchIn}.
  *
  * @param tables - The known places.
- * @param text - What to look for.
- * @param level - Search only this level, or every level when left out.
- * @returns At most the first 50 matches, in code order.
+ * @returns The tables with their folded names.
+ *
+ * @example
+ * ```ts
+ * createSearchIndex(CORE_TABLES).foldedNames.region[0]; // ['MG11', 'analamanga']
+ * ```
  */
-export function searchIn(
-  tables: PlaceTables,
-  text: unknown,
-  level?: PlaceLevel,
-): PlaceWithParents[] {
-  const folded = foldedSearchText(text);
-  const found = new Map(
-    searchedLevels(level).flatMap((searched) => codesContaining(tables, searched, folded)),
+export function createSearchIndex(tables: PlaceTables): SearchIndex {
+  const fold = (level: PlaceLevel): FoldedNames[PlaceLevel] =>
+    Object.entries(tables[level]).map(([code, name]) => [code, foldName(name)] as const);
+  const foldedNames: FoldedNames = {
+    region: fold('region'),
+    district: fold('district'),
+    commune: fold('commune'),
+    fokontany: fold('fokontany'),
+  };
+  return { tables, foldedNames };
+}
+
+const RANK_ORDER = ['exact', 'start', 'wordStart', 'inside'] as const;
+type Rank = (typeof RANK_ORDER)[number];
+
+interface Match {
+  readonly code: string;
+  readonly level: PlaceLevel;
+  readonly rank: Rank;
+  readonly length: number;
+}
+
+interface Query {
+  readonly foldedText: string;
+  readonly within: string;
+}
+
+function rankOf(name: string, text: string): Rank | undefined {
+  if (name === text) return 'exact';
+  if (name.startsWith(text)) return 'start';
+  if (`${WORD_SEPARATOR}${name}`.includes(`${WORD_SEPARATOR}${text}`)) return 'wordStart';
+  return name.includes(text) ? 'inside' : undefined;
+}
+
+function isBelow(code: string, within: string): boolean {
+  return code.startsWith(within) && code.length > within.length;
+}
+
+function matchesIn(index: SearchIndex, level: PlaceLevel, query: Query): Match[] {
+  return index.foldedNames[level]
+    .filter(([code]) => isBelow(code, query.within))
+    .flatMap(([code, name]) => {
+      const rank = rankOf(name, query.foldedText);
+      return rank === undefined ? [] : [{ code, level, rank, length: Array.from(name).length }];
+    });
+}
+
+function byRelevance(left: Match, right: Match): number {
+  return (
+    RANK_ORDER.indexOf(left.rank) - RANK_ORDER.indexOf(right.rank) ||
+    left.length - right.length ||
+    (left.code < right.code ? -1 : 1)
   );
-  return [...found]
-    .sort(byCode)
+}
+
+/**
+ * @internal Searches the places whose name contains a text, best match first.
+ *
+ * @param index - The known places, with their names folded.
+ * @param text - What to look for.
+ * @param options - The level and the code to search within, or nothing.
+ * @returns At most the first 50 matches.
+ */
+export function searchIn(index: SearchIndex, text: unknown, options?: unknown): PlaceWithParents[] {
+  const foldedText = foldedSearchText(text);
+  const { levels, within } = readSearchOptions(index.tables, options);
+  const query = { foldedText, within };
+  return levels
+    .flatMap((level) => matchesIn(index, level, query))
+    .sort(byRelevance)
     .slice(0, MAX_SEARCH_RESULTS)
-    .map(([code, foundLevel]) => placeWithParents(tables, code, foundLevel));
+    .map(({ code, level }) => placeWithParents(index.tables, code, level));
+}
+
+/**
+ * @internal Writes a place with its parents in one line.
+ *
+ * @param tables - The known places.
+ * @param input - The code, or any value.
+ * @returns The name, then the name of each parent up to the region.
+ */
+export function formatIn(tables: PlaceTables, input: unknown): string {
+  const found = safeFindIn(tables, input);
+  if (!found.success) throw found.error;
+  const parentNames = found.data.parents.map((parent) => parent.name).reverse();
+  return [found.data.name, ...parentNames].join(PATH_SEPARATOR);
 }

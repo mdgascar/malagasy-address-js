@@ -9,8 +9,9 @@ export const SPEC_VERSION = '0.1.0';
  * - `INVALID_TYPE`: The input is not of the accepted type (for example a string or a non-integer where an integer is expected).
  * - `INVALID_FORMAT`: The input text cannot be read as a value of this module (wrong characters or wrong length).
  * - `UNKNOWN_PLACE`: The code or name is well formed but matches no region, district, commune or fokontany in the list of divisions.
+ * - `OUT_OF_RANGE`: A latitude or longitude is outside its range, or the point is outside Madagascar.
  */
-export type ErrorCode = 'INVALID_TYPE' | 'INVALID_FORMAT' | 'UNKNOWN_PLACE';
+export type ErrorCode = 'INVALID_TYPE' | 'INVALID_FORMAT' | 'UNKNOWN_PLACE' | 'OUT_OF_RANGE';
 
 /** Languages of the messages meant for end users. */
 export type MessageLocale = 'en' | 'fr';
@@ -27,6 +28,10 @@ const USER_MESSAGES: Readonly<Record<ErrorCode, Readonly<Record<MessageLocale, s
   UNKNOWN_PLACE: {
     en: 'This place is not in the list of Madagascar divisions.',
     fr: 'Ce lieu ne figure pas dans la liste des divisions de Madagascar.',
+  },
+  OUT_OF_RANGE: {
+    en: 'This value is outside the allowed range.',
+    fr: 'Cette valeur est hors des limites autorisées.',
   },
 };
 

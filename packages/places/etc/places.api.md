@@ -5,7 +5,7 @@
 ```ts
 
 // @public
-export type BlobReader = (path: string) => Promise<RegionBlob>;
+export type BlobReader = (path: string) => Promise<RegionBlob | GeoBlob>;
 
 // @public
 export function describeError(error: ErrorCode | {
@@ -13,7 +13,10 @@ export function describeError(error: ErrorCode | {
 }, locale?: MessageLocale): string;
 
 // @public
-export type ErrorCode = 'INVALID_TYPE' | 'INVALID_FORMAT' | 'UNKNOWN_PLACE';
+export function distanceBetween(codeA: string, codeB: string): number;
+
+// @public
+export type ErrorCode = 'INVALID_TYPE' | 'INVALID_FORMAT' | 'UNKNOWN_PLACE' | 'OUT_OF_RANGE';
 
 // @public
 export function fetchBlobReader(baseUrl: string): BlobReader;
@@ -23,6 +26,12 @@ export function findPlace(input: string): PlaceWithParents;
 
 // @public
 export type FokontanyOfCommune = readonly string[] | Readonly<Record<string, string>>;
+
+// @public
+export function formatPlace(input: string): string;
+
+// @public
+export type GeoBlob = Readonly<Record<string, readonly [number, number, number]>>;
 
 // @public
 export function listPlaces(parentCode?: string | null): Place[];
@@ -37,6 +46,9 @@ export interface LoadPlacesOptions {
 }
 
 // @public
+export function locatePlace(input: string): PlaceLocation;
+
+// @public
 export class MalagasyAddressError extends Error {
     static [Symbol.hasInstance](value: unknown): boolean;
     constructor(code: ErrorCode, message: string);
@@ -48,6 +60,9 @@ export class MalagasyAddressError extends Error {
 export type MessageLocale = 'en' | 'fr';
 
 // @public
+export function nearestPlace(latitude: number, longitude: number, level: PlaceLevel): PlaceWithParents;
+
+// @public
 export interface Place {
     readonly code: string;
     readonly level: PlaceLevel;
@@ -56,15 +71,26 @@ export interface Place {
 
 // @public
 export interface PlaceBook {
+    readonly distanceBetween: (codeA: string, codeB: string) => number;
     readonly findPlace: (input: string) => PlaceWithParents;
+    readonly formatPlace: (input: string) => string;
     readonly listPlaces: (parentCode?: string | null) => Place[];
+    readonly locatePlace: (input: string) => PlaceLocation;
+    readonly nearestPlace: (latitude: number, longitude: number, level: PlaceLevel) => PlaceWithParents;
     readonly safeFindPlace: (input: unknown) => SafeParseResult<PlaceWithParents>;
-    readonly searchPlaces: (text: string, level?: PlaceLevel) => PlaceWithParents[];
+    readonly searchPlaces: (text: string, options?: SearchOptions) => PlaceWithParents[];
     readonly tryFindPlace: (input: unknown) => PlaceWithParents | undefined;
 }
 
 // @public
 export type PlaceLevel = 'region' | 'district' | 'commune' | 'fokontany';
+
+// @public
+export interface PlaceLocation {
+    readonly areaKm2: number;
+    readonly latitude: number;
+    readonly longitude: number;
+}
 
 // @public
 export interface PlaceWithParents extends Place {
@@ -78,9 +104,6 @@ export type RegionBlob = Readonly<Record<string, FokontanyOfCommune>>;
 export function safeFindPlace(input: unknown): SafeParseResult<PlaceWithParents>;
 
 // @public
-export function safeListPlaces(...args: Parameters<typeof listPlaces>): SafeParseResult<ReturnType<typeof listPlaces>>;
-
-// @public
 export type SafeParseResult<T> = {
     readonly success: true;
     readonly data: T;
@@ -90,22 +113,19 @@ export type SafeParseResult<T> = {
 };
 
 // @public
-export function safeSearchPlaces(...args: Parameters<typeof searchPlaces>): SafeParseResult<ReturnType<typeof searchPlaces>>;
+export interface SearchOptions {
+    readonly level?: PlaceLevel;
+    readonly within?: string;
+}
 
 // @public
-export function searchPlaces(text: string, level?: PlaceLevel): PlaceWithParents[];
+export function searchPlaces(text: string, options?: SearchOptions): PlaceWithParents[];
 
 // @public
 export const SPEC_VERSION = "0.1.0";
 
 // @public
 export function tryFindPlace(input: unknown): PlaceWithParents | undefined;
-
-// @public
-export function tryListPlaces(...args: Parameters<typeof listPlaces>): ReturnType<typeof listPlaces> | undefined;
-
-// @public
-export function trySearchPlaces(...args: Parameters<typeof searchPlaces>): ReturnType<typeof searchPlaces> | undefined;
 
 // (No @packageDocumentation comment for this package)
 
